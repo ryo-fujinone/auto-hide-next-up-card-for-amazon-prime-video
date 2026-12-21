@@ -5396,7 +5396,7 @@ class PrimeVideoTextRepository {
 }
 
 class ModernElementLocator {
-  static getNextUpElements(player) {
+  static getNextupCard(player) {
     const nextupButton = player.querySelector(
       "#atvwebplayersdk-next-up-button"
     );
@@ -5430,7 +5430,7 @@ class ModernElementLocator {
     return null;
   }
 
-  static findReactionsContainerFromButtons(player) {
+  static findReactionsContainer(player) {
     const likeButton = player.querySelector(
       PrimeVideoTextRepository.generateLikeButtonSelectors(player)
     );
@@ -6268,7 +6268,7 @@ class ElementController {
 
       let observer;
 
-      const getNextUpElements = () => {
+      const mark = () => {
         if (observer) {
           observer.disconnect();
         }
@@ -6280,9 +6280,7 @@ class ElementController {
             return;
           }
 
-          const nextupCard = ModernElementLocator.getNextUpElements(
-            this.player
-          );
+          const nextupCard = ModernElementLocator.getNextupCard(this.player);
           if (!nextupCard) return;
 
           nextupCard.dataset.nextupExtRole = "nextup-card";
@@ -6296,21 +6294,18 @@ class ElementController {
         this.tempAddElemToPlayer();
       };
 
-      getNextUpElements();
+      mark();
 
       const unsubscribe = PrimeVideoTextRepository.subscribe(() => {
-        getNextUpElements();
+        mark();
         unsubscribe();
       });
     });
   }
 
-  markModernReactionsFallback() {
-    this.runFeatureWhenVariantResolved("markModernReactionsFallback", () => {
+  markModernReactions() {
+    this.runFeatureWhenVariantResolved("markModernReactions", () => {
       if (!this.isVariantModern()) {
-        return;
-      }
-      if (!this.player.querySelector(".atvwebplayersdk-nextupcard-wrapper")) {
         return;
       }
 
@@ -6319,8 +6314,9 @@ class ElementController {
           return;
         }
 
-        const reactions =
-          ModernElementLocator.findReactionsContainerFromButtons(this.player);
+        const reactions = ModernElementLocator.findReactionsContainer(
+          this.player
+        );
         if (!reactions) {
           return;
         }
@@ -9748,7 +9744,7 @@ const main = async () => {
         }
 
         try {
-          controller.markModernReactionsFallback();
+          controller.markModernReactions();
         } catch (e) {
           console.log(e);
         }
