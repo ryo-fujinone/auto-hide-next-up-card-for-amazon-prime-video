@@ -2426,6 +2426,11 @@ const adjustOptionDialogByCapabilities = (playerController) => {
       hideOptionDialogItem(temporarilyDisableOverlay);
     }
 
+    if (!playerController.hasClassicNextup()) {
+      const showNextup = getOptionDialogItemContainer("show-nextup");
+      hideOptionDialogItem(showNextup);
+    }
+
     if (playerController.hasClassicNextup()) {
       showOptionDialogItem(showReactionsOnOverlay_Tooltips[0]);
     } else {
@@ -5480,384 +5485,6 @@ class ModernElementLocator {
   }
 }
 
-class NextupController {
-  constructor(player, video, options) {
-    this.player = player;
-    this.video = video;
-    this.options = options;
-
-    this.isSeeking = false;
-    this.isPaused = video.paused;
-    this.hasEnded = video.ended;
-
-    this.nextupObserver = null;
-    this.currentNextUp = null;
-
-    this.hasAutoDismissedPhase1 = false;
-    this.hasAutoAcceptedPhase2 = false;
-
-    this.phase1ResetTimer = null;
-    this.nearEndTimer = null;
-
-    this.videoSrc = null;
-    this.videoSrcObserver = null;
-
-    this.lastSeekSafeCurrentTime = 0;
-  }
-
-  safeClick(button) {
-    if (button && button.isConnected) {
-      try {
-        button.click();
-        return true;
-      } catch (e) {
-        console.log(e);
-      }
-    }
-  }
-
-  shouldRunNearEndWatcher() {
-    if (!this.options.clickNextupBeforeVideoEnds) {
-      return false;
-    }
-
-    if (!this.currentNextUp || this.currentNextUp.phase !== 2) {
-      return false;
-    }
-
-    if (this.hasAutoAcceptedPhase2) {
-      return false;
-    }
-
-    if (this.isPaused || this.video.paused) {
-      return false;
-    }
-
-    if (this.isSeeking || this.video.seeking) {
-      return false;
-    }
-
-    if (this.hasEnded || this.video.ended) {
-      return false;
-    }
-
-    if (!Number.isFinite(this.video.duration) || this.video.duration <= 0) {
-      return false;
-    }
-
-    if (!this.currentNextUp.acceptButton?.isConnected) {
-      return false;
-    }
-
-    const remaining = this.getRemainingTime();
-    if (remaining > 6) {
-      return false;
-    }
-
-    return true;
-  }
-
-  updateNearEndWatcher() {
-    if (this.shouldRunNearEndWatcher()) {
-      this.startNearEndWatcher();
-    } else {
-      this.stopNearEndWatcher();
-    }
-  }
-
-  startNearEndWatcher() {
-    if (this.nearEndTimer) {
-      return;
-    }
-
-    this.nearEndTimer = setInterval(() => {
-      this.checkNearEndAutoAccept();
-    }, 100);
-  }
-
-  stopNearEndWatcher() {
-    if (this.nearEndTimer) {
-      clearInterval(this.nearEndTimer);
-      this.nearEndTimer = null;
-    }
-  }
-
-  stopPhase1ResetTimer() {
-    if (this.phase1ResetTimer) {
-      clearTimeout(this.phase1ResetTimer);
-      this.phase1ResetTimer = null;
-    }
-  }
-
-  resetPhase1State() {
-    this.hasAutoDismissedPhase1 = false;
-  }
-
-  resetPhase2State() {
-    this.hasAutoAcceptedPhase2 = false;
-  }
-
-  getRemainingTime() {
-    if (!Number.isFinite(this.video.duration)) {
-      return Infinity;
-    }
-
-    try {
-      return Math.max(0, this.video.duration - this.video.currentTime);
-    } catch (e) {
-      console.log(e);
-      return Infinity;
-    }
-  }
-
-  getNextUpElements() {
-    const root = this.player.querySelector(
-      "[data-nextup-ext-role='nextup-card']"
-    );
-    if (!root) return;
-
-    const classicWrapper = root.closest(".atvwebplayersdk-nextupcard-wrapper");
-    if (classicWrapper) {
-      // Modern + Classic Next up
-      return;
-    }
-
-    const acceptButton = root.querySelector(
-      "[data-nextup-ext-role='accept-nextup-button']"
-    );
-    const dismissButton = root.querySelector(
-      "[data-nextup-ext-role='dismiss-nextup-button']"
-    );
-    if (acceptButton && dismissButton) {
-      return {
-        root,
-        acceptButton,
-        dismissButton,
-      };
-    }
-  }
-
-  handlePhase1() {
-    if (!this.currentNextUp || this.currentNextUp.phase !== 1) {
-      return;
-    }
-    const isSuccess = this.safeClick(this.currentNextUp?.dismissButton);
-    if (isSuccess) {
-      console.log("Next up - Phase 1: dismissButton clicked");
-      this.hasAutoDismissedPhase1 = true;
-      this.stopPhase1ResetTimer();
-      this.phase1ResetTimer = setTimeout(() => {
-        this.resetPhase1State();
-      }, 500);
-    }
-  }
-
-  checkNearEndAutoAccept() {
-    if (!this.currentNextUp || this.currentNextUp.phase !== 2) {
-      this.stopNearEndWatcher();
-      return;
-    }
-
-    if (this.hasAutoAcceptedPhase2) {
-      this.stopNearEndWatcher();
-      return;
-    }
-
-    if (this.video.paused || this.video.ended || this.video.seeking) {
-      return;
-    }
-
-    const remaining = this.getRemainingTime();
-    if (remaining <= 1) {
-      const isSuccess = this.safeClick(this.currentNextUp.acceptButton);
-      if (isSuccess) {
-        console.log("Next up - Phase 2: acceptButton clicked");
-        this.hasAutoAcceptedPhase2 = true;
-        this.stopNearEndWatcher();
-      }
-    }
-  }
-
-  observeNextUp() {
-    this.nextupObserver = new MutationObserver(() => {
-      const elements = this.getNextUpElements();
-      if (!elements || this.hasAutoDismissedPhase1) {
-        this.currentNextUp = null;
-        this.stopNearEndWatcher();
-        return;
-      }
-
-      if (this.video?.currentTime <= 1) {
-        this.currentNextUp = null;
-        this.stopNearEndWatcher();
-        return;
-      }
-
-      const { root, acceptButton, dismissButton } = elements;
-      const remaining = this.getRemainingTime();
-      const phase = remaining >= 6 ? 1 : 2;
-
-      this.currentNextUp = {
-        phase,
-        root,
-        acceptButton,
-        dismissButton,
-      };
-
-      if (phase === 1) {
-        this.handlePhase1();
-        return;
-      }
-
-      this.updateNearEndWatcher();
-    });
-
-    this.nextupObserver.observe(this.player, OBSERVER_CONFIG);
-  }
-
-  observeVideoSrc() {
-    const callback = () => {
-      const src = this.video?.src;
-      if (this.videoSrc !== src) {
-        this.videoSrc = src;
-        this.resetPhase1State();
-        this.resetPhase2State();
-      }
-    };
-    callback();
-
-    this.videoSrcObserver = new MutationObserver(callback);
-
-    this.videoSrcObserver.observe(this.video, {
-      attributes: true,
-      attributeFilter: ["src"],
-    });
-  }
-
-  getAbortControllerKey() {
-    return "__nextupExtPlaybackListenerAbortController";
-  }
-
-  bindPlaybackListeners() {
-    this.unbindPlaybackListeners();
-
-    const controller = new AbortController();
-    const { signal } = controller;
-
-    this.video.addEventListener("play", this.handlePlay.bind(this), { signal });
-    this.video.addEventListener("pause", this.handlePause.bind(this), {
-      signal,
-    });
-    this.video.addEventListener("seeking", this.handleSeeking.bind(this), {
-      signal,
-    });
-    this.video.addEventListener("seeked", this.handleSeeked.bind(this), {
-      signal,
-    });
-    this.video.addEventListener(
-      "timeupdate",
-      this.handleTimeUpdate.bind(this),
-      { signal }
-    );
-    this.video.addEventListener("ended", this.handleEnded.bind(this), {
-      signal,
-    });
-
-    this.video.addEventListener("emptied", this.handleEmptied.bind(this), {
-      signal,
-    });
-
-    this.video[this.getAbortControllerKey()] = controller;
-  }
-
-  unbindPlaybackListeners() {
-    const controller = this.video[this.getAbortControllerKey()];
-    if (controller) {
-      controller.abort();
-      delete this.video[this.getAbortControllerKey()];
-    }
-  }
-
-  handlePlay() {
-    this.isPaused = false;
-    this.hasEnded = false;
-    this.updateNearEndWatcher();
-  }
-
-  handlePause() {
-    this.isPaused = true;
-    this.stopNearEndWatcher();
-  }
-
-  handleSeeking() {
-    this.isSeeking = true;
-    this.stopNearEndWatcher();
-  }
-
-  handlePotentialBackwardSeek() {
-    const previousTime = this.lastSeekSafeCurrentTime;
-    const currentTime = this.video.currentTime;
-    if (currentTime + 1 < previousTime) {
-      this.resetPhase1State();
-      this.resetPhase2State();
-    }
-    this.lastSeekSafeCurrentTime = currentTime;
-  }
-
-  handleSeeked() {
-    this.isSeeking = false;
-    this.handlePotentialBackwardSeek();
-    this.updateNearEndWatcher();
-  }
-
-  handleTimeUpdate() {
-    this.handlePotentialBackwardSeek();
-    this.updateNearEndWatcher();
-  }
-
-  handleEnded() {
-    this.hasEnded = true;
-    this.stopNearEndWatcher();
-  }
-
-  handleEmptied() {
-    this.resetPhase1State();
-    this.resetPhase2State();
-    this.stopNearEndWatcher();
-  }
-
-  updatePlaybackState() {
-    this.isSeeking = this.video.seeking;
-    this.isPaused = this.video.paused;
-    this.hasEnded = this.video.ended;
-    this.lastSeekSafeCurrentTime = this.video.currentTime;
-  }
-
-  init() {
-    this.destroy();
-    this.resetPhase1State();
-    this.resetPhase2State();
-    this.observeNextUp();
-    this.observeVideoSrc();
-    this.bindPlaybackListeners();
-    this.updatePlaybackState();
-  }
-
-  destroy() {
-    if (this.nextupObserver) {
-      this.nextupObserver.disconnect();
-      this.nextupObserver = null;
-    }
-    if (this.videoSrcObserver) {
-      this.videoSrcObserver.disconnect();
-      this.videoSrcObserver = null;
-    }
-    this.stopNearEndWatcher();
-    this.stopPhase1ResetTimer();
-    this.unbindPlaybackListeners();
-  }
-}
-
 class ElementController {
   constructor(player) {
     this.player = player;
@@ -6652,16 +6279,20 @@ class ElementController {
       this.hideNextupCardByCss();
       this.setupClassicNextupHandling(options, this.isVariantLegacy());
       if (this.isVariantModern()) {
-        this.setupModernV1NextupHandling(options);
+        this.setupModernNextupHandling();
       }
     });
   }
 
   hideNextupCardByCss() {
     if (!document.querySelector("#ext-hideNextupCard")) {
+      // .atvwebplayersdk-nextupcard-wrapper ... classic(legacy) next up
+      // [data-nextup-ext-role="nextup-card"] ... modern next up
+      // .atvwebplayersdk-badge ... 3-second timer displayed in the modern UI
       const css = `
         .atvwebplayersdk-nextupcard-wrapper,
-        [data-nextup-ext-role="nextup-card"] {
+        [data-nextup-ext-role="nextup-card"],
+        .atvwebplayersdk-badge {
           display: none !important;
         }
       `;
@@ -6707,7 +6338,7 @@ class ElementController {
             const currentTime = video.currentTime;
             const duration = video.duration;
             if (duration - currentTime >= 6) {
-              const hidden = hide();
+              hide();
             }
           } catch (e) {
             console.log(e);
@@ -6784,20 +6415,46 @@ class ElementController {
     });
   }
 
-  setupModernV1NextupHandling(options = getDefaultOptions()) {
-    const video = getVisibleVideo();
-    const controller = new NextupController(this.player, video, options);
+  setupModernNextupHandling() {
+    new MutationObserver((_) => {
+      const watchCreditsButton = this.player.querySelector(
+        "#atvwebplayersdk-watch-credits-button"
+      );
+      if (!watchCreditsButton) {
+        return;
+      }
 
-    const control = () => {
-      controller.destroy();
-      controller.init();
-    };
-
-    control();
-
-    const unsubscribe = PrimeVideoTextRepository.subscribe(() => {
-      control();
-      unsubscribe();
+      const video = this.player.querySelector("video");
+      const hide = () => {
+        if (!watchCreditsButton) {
+          return false;
+        }
+        try {
+          watchCreditsButton.click();
+        } catch (e) {}
+        console.log("Next up - watchCreditsButton clicked");
+        return true;
+      };
+      if (!video) {
+        try {
+          hide();
+        } catch (e) {
+          console.log(e);
+        }
+      } else {
+        try {
+          const currentTime = video.currentTime;
+          const duration = video.duration;
+          if (duration - currentTime >= 6) {
+            hide();
+          }
+        } catch (e) {
+          console.log(e);
+        }
+      }
+    }).observe(this.player, {
+      ...OBSERVER_CONFIG,
+      attributes: true,
     });
   }
 
