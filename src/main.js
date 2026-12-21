@@ -5396,147 +5396,20 @@ class PrimeVideoTextRepository {
 }
 
 class ModernElementLocator {
-  static getGridAreaCells(gridRoot) {
-    if (!gridRoot) {
-      return [];
-    }
-    return [...gridRoot.querySelectorAll(":scope > div[style*='grid-area']")];
-  }
-
-  static findNextUpCardGridArea(gridAreas) {
-    for (const gridArea of gridAreas) {
-      if (!gridArea.childElementCount) continue;
-      if (
-        !gridArea.querySelector(
-          "button:not([aria-label]) + button:not([aria-label])"
-        )
-      ) {
-        continue;
-      }
-      if (!gridArea.querySelector("img[src^='http']")) continue;
-      const primeVideoTextSnapshot = PrimeVideoTextRepository.getSnapshot();
-      const nextupTexts = primeVideoTextSnapshot.nextupTexts;
-      const acceptNextupTexts = primeVideoTextSnapshot.acceptNextupTexts
-        .map((text) => text.replace("{{seconds}}", ""))
-        .concat(nextupTexts);
-      const dismissNextupTexts = primeVideoTextSnapshot.dismissNextupTexts;
-      const gridAreaOuterHTML = gridArea.outerHTML;
-      const isIncluded1 = acceptNextupTexts.some((text) =>
-        gridAreaOuterHTML.includes(text)
-      );
-      const isIncluded2 = dismissNextupTexts.some((text) =>
-        gridAreaOuterHTML.includes(text)
-      );
-      if (isIncluded1 && isIncluded2) {
-        return gridArea;
-      }
-    }
-    return;
-  }
-
-  static separateReactionsContainer(nextUpCardGridArea, player) {
-    const result = {
-      reactions: null,
-      nextup: nextUpCardGridArea,
-    };
-
-    try {
-      const buttons = nextUpCardGridArea.querySelectorAll("button");
-      if (buttons.length !== 4) {
-        return result;
-      }
-      const acceptNextupButton = nextUpCardGridArea.querySelector(
-        "#atvwebplayersdk-next-up-button"
-      );
-      if (!acceptNextupButton) {
-        return result;
-      }
-      const reactionsButtons = nextUpCardGridArea.querySelectorAll(
-        "button:not(#atvwebplayersdk-next-up-button):not(#atvwebplayersdk-watch-credits-button)"
-      );
-      if (reactionsButtons.length !== 2) {
-        return result;
-      }
-      const isReactionsButton = (buttons) => {
-        return Array.from(buttons).every((button) =>
-          button.matches(
-            PrimeVideoTextRepository.generateReactionsSelectors(player)
-          )
-        );
-      };
-      if (!isReactionsButton(reactionsButtons)) {
-        return result;
-      }
-      const commonParent = findCommonParent(
-        acceptNextupButton,
-        reactionsButtons[0]
-      );
-      if (
-        !commonParent ||
-        commonParent.querySelectorAll("button").length !== 4
-      ) {
-        return result;
-      }
-      const containers = commonParent.querySelectorAll(":scope > div");
-      if (containers.length !== 2) {
-        return result;
-      }
-
-      for (const container of containers) {
-        const buttons = container.querySelectorAll("button");
-        if (isReactionsButton(buttons)) {
-          result.reactions = container;
-        } else {
-          result.nextup = container;
-        }
-      }
-      return result;
-    } catch (e) {
-      console.log(e);
-      return result;
-    }
-  }
-
   static getNextUpElements(player) {
-    const gridRoot = getPlayerUIGridRoot(player);
-    const gridAreas = this.getGridAreaCells(gridRoot);
-    const nextUpCardGridArea = this.findNextUpCardGridArea(gridAreas);
-    if (!nextUpCardGridArea) {
-      return;
-    }
-    const separateReactionsContainerResult = this.separateReactionsContainer(
-      nextUpCardGridArea,
-      player
-    );
-
-    const textLineWrapper = nextUpCardGridArea.querySelector(
-      "div:has(>img) + div:has(div + div)"
-    );
-    let textLines = [];
-    if (textLineWrapper?.childElementCount === 2) {
-      textLines = [...textLineWrapper.querySelectorAll("div")];
-    }
-
-    const thumbnail = nextUpCardGridArea.querySelector("img");
-    const buttons = nextUpCardGridArea.querySelectorAll(
-      "button:not([aria-label])"
-    );
-    const acceptNextupButton = nextUpCardGridArea.querySelector(
+    const nextupButton = player.querySelector(
       "#atvwebplayersdk-next-up-button"
     );
-    const dismissNextupButton = nextUpCardGridArea.querySelector(
+    const watchCreditsButton = player.querySelector(
       "#atvwebplayersdk-watch-credits-button"
     );
-
-    return {
-      card: separateReactionsContainerResult.nextup,
-      seriesTitle: textLines[0] ?? null,
-      episodeTitle: textLines[1] ?? null,
-      thumbnail: thumbnail ?? null,
-      acceptNextupButton: acceptNextupButton ?? buttons[0] ?? null,
-      dismissNextupButton: dismissNextupButton ?? buttons[1] ?? null,
-      reactions: separateReactionsContainerResult.reactions,
-    };
+    const targetButton = nextupButton ?? watchCreditsButton;
+    if (!targetButton) {
+      return;
+    }
+    const buttonWrapper = targetButton.parentElement;
+    const nextupCard = buttonWrapper.parentElement;
+    return nextupCard;
   }
 
   static findClosestCommonAncestor(element1, element2) {
@@ -6387,8 +6260,8 @@ class ElementController {
     );
   }
 
-  markModernNextUpElements() {
-    this.runFeatureWhenVariantResolved("markModernNextUpElements", () => {
+  markModernNextUpCard() {
+    this.runFeatureWhenVariantResolved("markModernNextUpCard", () => {
       if (!this.isVariantModern()) {
         return;
       }
@@ -6402,53 +6275,17 @@ class ElementController {
 
         observer = new MutationObserver(() => {
           if (
-            this.player.querySelector("[data-nextup-ext-role='nextup-card']") &&
-            this.player.querySelector(
-              "[data-nextup-ext-role='accept-nextup-button']"
-            )
+            this.player.querySelector("[data-nextup-ext-role='nextup-card']")
           ) {
             return;
           }
 
-          const nextUpElements = ModernElementLocator.getNextUpElements(
+          const nextupCard = ModernElementLocator.getNextUpElements(
             this.player
           );
-          if (!nextUpElements) return;
+          if (!nextupCard) return;
 
-          const {
-            card,
-            seriesTitle,
-            episodeTitle,
-            thumbnail,
-            acceptNextupButton,
-            dismissNextupButton,
-            reactions,
-          } = nextUpElements;
-
-          if (card) {
-            card.dataset.nextupExtRole = "nextup-card";
-          }
-          if (seriesTitle) {
-            seriesTitle.dataset.nextupExtRole = "nextup-series-title";
-          }
-          if (episodeTitle) {
-            episodeTitle.dataset.nextupExtRole = "nextup-episode-title";
-          }
-          if (thumbnail) {
-            thumbnail.dataset.nextupExtRole = "nextup-thumbnail";
-          }
-          if (acceptNextupButton) {
-            acceptNextupButton.dataset.nextupExtRole = "accept-nextup-button";
-          }
-          if (dismissNextupButton) {
-            dismissNextupButton.dataset.nextupExtRole = "dismiss-nextup-button";
-          }
-          if (
-            reactions &&
-            !this.player.querySelector('[data-nextup-ext-role="reactions"]')
-          ) {
-            reactions.dataset.nextupExtRole = "reactions";
-          }
+          nextupCard.dataset.nextupExtRole = "nextup-card";
         });
 
         observer.observe(this.player, {
@@ -8098,10 +7935,6 @@ class ElementController {
           ${PrimeVideoTextRepository.generateNextEpisodeButtonSelectors(this.player)},
           ${PrimeVideoTextRepository.generateSkipIntroButtonSelectors(this.player)},
           ${PrimeVideoTextRepository.generateReactionsDescendantSelectors(this.player)},
-          [data-nextup-ext-role="nextup-series-title"],
-          [data-nextup-ext-role="nextup-episode-title"],
-          [data-nextup-ext-role="accept-nextup-button"],
-          [data-nextup-ext-role="dismiss-nextup-button"],
           [data-nextup-ext-role="expand-recommendations-button"],
           [data-nextup-ext-role="hide-recommendations-button"],
           button:has(> .atvweb-inplayback-carousel-card):not(:hover) .atvweb-inplayback-carousel-card-title,
@@ -8131,8 +7964,6 @@ class ElementController {
             color: unset;
             background: rgba(255, 255, 255, 0.3) !important;
           }
-          [data-nextup-ext-role="accept-nextup-button"],
-          [data-nextup-ext-role="dismiss-nextup-button"],
           [data-nextup-ext-role="expand-recommendations-button"],
           [data-nextup-ext-role="expand-recommendations-button"]:not(:disabled):hover,
           [data-nextup-ext-role="hide-recommendations-button"],
@@ -9911,7 +9742,7 @@ const main = async () => {
         observer.disconnect();
 
         try {
-          controller.markModernNextUpElements();
+          controller.markModernNextUpCard();
         } catch (e) {
           console.log(e);
         }
