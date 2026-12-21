@@ -31,9 +31,6 @@ const getDefaultOptions = () => {
     temporarilyDisableOverlay: true,
     preventsDarkeningInConjunctionWithNextup: true,
     showNextupOnOverlay: false,
-    clickNextupBeforeVideoEnds: false,
-    advanceToNextEpisodeBeforeVideoEnds: false,
-    tryPlayNextEpisodeIfAutoplayFails: false,
     hideReactions: true,
     showReactionsOnOverlay: false,
     hideRecommendations: true,
@@ -1060,27 +1057,12 @@ const createOptionMessages = () => {
     showNextupOnOverlay: "オーバーレイ表示が有効な時はNext upを表示する",
     showNextupOnOverlay_Tooltip:
       "自動再生が無効、或いはNext upの非表示ボタンが自動クリックされない場合に表示されます。",
-    clickNextupBeforeVideoEnds: "動画終了直前にNext upを自動クリックする",
-    clickNextupBeforeVideoEnds_Tooltip: `自動再生が有効な場合のNext upのタイマーの挙動に問題があり、自動再生が期待通りに動作しないことがあります。
-      このオプションを有効にすると、動画終了の数秒前に表示されるNext upを、動画終了の1秒前に自動クリックします。
-      動画を最後まで再生したい場合は、このオプションを有効にせず、「実験的: 動画が自動的に閉じた場合に次のエピソードの再生を試みる」を試してみてください。`,
-    advanceToNextEpisodeBeforeVideoEnds:
-      "動画終了直前に次のエピソードボタンを自動クリックする",
-    advanceToNextEpisodeBeforeVideoEnds_Tooltip: `Next upの非表示ボタンを自動クリックすると、自動再生がキャンセルされる場合があります。
-      このオプションを有効にすると、動画終了の1.5秒前に「次のエピソード」ボタンを自動クリックします。
-      動画を最後まで再生したい場合は、このオプションを有効にせず、「実験的: 自動再生が機能しなかった場合に次のエピソードの再生を試みる」または「実験的: 動画が自動的に閉じた場合に次のエピソードの再生を試みる」を試してみてください。`,
-    tryPlayNextEpisodeIfAutoplayFails:
-      "実験的: 自動再生が機能しなかった場合に次のエピソードの再生を試みる",
-    tryPlayNextEpisodeIfAutoplayFails_Tooltip: `Next upの非表示ボタンを自動クリックすると、自動再生がキャンセルされる場合があります。
-      このオプションを有効にすると、Next upの非表示ボタンを自動クリックした後、動画が自動的に閉じた場合に次のエピソードの再生を試みます。
-      このオプションで再生されるコンテンツが、必ず次のエピソードになるとは限りません。
-      このオプションが正常に動作しない場合は、「動画終了直前に次のエピソードボタンを自動クリックする」または「実験的: 動画が自動的に閉じた場合に次のエピソードの再生を試みる」を試してみてください。`,
     hideReactions: "Reactions（好き/好きではない）を非表示にする",
     showReactionsOnOverlay: "オーバーレイ表示が有効な時はReactionsを表示する",
     showReactionsOnOverlay_Tooltip:
       "Next upの非表示が有効の場合、非表示ボタンの自動クリックでNext upとReactionsがDOMから削除されます。",
     showReactionsOnOverlay_Tooltip2:
-      "Next upの非表示が有効の場合、動画終了の数秒前に表示されるNext upを除き、「クレジットを観る」ボタンの自動クリックでNext upとReactionsがDOMから削除されます。",
+      "Next upの非表示が有効の場合、「クレジットを観る」ボタンの自動クリックでNext upとReactionsがDOMから削除されます。",
     hideRecommendations: "おすすめの商品を非表示にする",
     hideRecommendations_Tooltip: `Hideボタンの自動クリック時に「非表示ボタンの自動クリック時に5秒間オーバーレイ表示を無効にする」の設定が参照されます。
       ライブ配信のカルーセルについては、この機能では非表示の対象にはしていません。`,
@@ -1205,22 +1187,6 @@ const createOptionMessages = () => {
     showNextupOnOverlay: "Show next up card when overlay display is enabled",
     showNextupOnOverlay_Tooltip:
       "This works if autoplay is disabled or if the next up card's hide button is not clicked automatically.",
-    clickNextupBeforeVideoEnds:
-      "Automatically click the next up just before the video ends",
-    clickNextupBeforeVideoEnds_Tooltip: `There is a problem with the Next up card timer behavior when auto-play is enabled, so auto-play may not work as expected.
-      When this option is enabled, the Next up card that appears a few seconds before the video ends will be clicked automatically 1 second before the end of the video.
-      If you want to watch the video all the way to the end, leave this option disabled and try ”Experimental: Try to play the next episode if the video closes automatically” instead.`,
-    advanceToNextEpisodeBeforeVideoEnds:
-      "Automatically click the next episode button just before the video ends",
-    advanceToNextEpisodeBeforeVideoEnds_Tooltip: `Automatically clicking the Next up hide button may cancel autoplay.
-      When this option is enabled, the ”Next episode” button will be clicked automatically 1.5 second before the video ends.
-      If you want to watch the video all the way to the end, leave this option disabled and try either ”Experimental: Try to play the next episode if autoplay fails” or ”Experimental: Try to play the next episode if the video closes automatically”.`,
-    tryPlayNextEpisodeIfAutoplayFails:
-      "Experimental: Try to play the next episode if autoplay fails",
-    tryPlayNextEpisodeIfAutoplayFails_Tooltip: `Automatically clicking the Next up hide button may cancel autoplay.
-      When this option is enabled, the extension will try to play the next episode if the video closes automatically after the Next up hide button is clicked.
-      The content played by this option is not guaranteed to be the next episode.
-      If this option does not work properly, try either ”Automatically click the next episode button just before the video ends” or ”Experimental: Try to play the next episode if the video closes automatically”.`,
     hideReactions: "Hide reactions (like/not for me)",
     showReactionsOnOverlay: "Show Reactions when overlay display is enabled",
     showReactionsOnOverlay_Tooltip:
@@ -1454,49 +1420,6 @@ const createOptionDialog = async () => {
                   <p class="nextup-ext-opt-dialog-tooltip" title="${
                     messages.showNextupOnOverlay_Tooltip
                   }" data-msg-id="showNextupOnOverlay"></p>
-              </div>
-
-              <div class="nextup-ext-opt-dialog-item-container">
-                  <label class="indent1">
-                      <input type="checkbox" id="click-nextup-before-video-ends" name="click-nextup-before-video-ends" ${
-                        options.clickNextupBeforeVideoEnds ? "checked" : ""
-                      } />
-                      <p>${messages.clickNextupBeforeVideoEnds}</p>
-                  </label>
-                  <p class="nextup-ext-opt-dialog-tooltip" title="${messages.clickNextupBeforeVideoEnds_Tooltip.replaceAll(
-                    regexForMultiineTooltips,
-                    ""
-                  )}" data-msg-id="clickNextupBeforeVideoEnds"></p>
-              </div>
-
-              <div class="nextup-ext-opt-dialog-item-container">
-                  <label class="indent1">
-                      <input type="checkbox" id="advance-to-next-episode-before-video-ends" name="advance-to-next-episode-before-video-ends" ${
-                        options.advanceToNextEpisodeBeforeVideoEnds
-                          ? "checked"
-                          : ""
-                      } />
-                      <p>${messages.advanceToNextEpisodeBeforeVideoEnds}</p>
-                  </label>
-                  <p class="nextup-ext-opt-dialog-tooltip" title="${messages.advanceToNextEpisodeBeforeVideoEnds_Tooltip.replaceAll(
-                    regexForMultiineTooltips,
-                    ""
-                  )}" data-msg-id="advanceToNextEpisodeBeforeVideoEnds"></p>
-              </div>
-
-              <div class="nextup-ext-opt-dialog-item-container">
-                  <label class="indent1">
-                      <input type="checkbox" id="try-play-next-episode-if-autoplay-fails" name="try-play-next-episode-if-autoplay-fails" ${
-                        options.tryPlayNextEpisodeIfAutoplayFails
-                          ? "checked"
-                          : ""
-                      } />
-                      <p>${messages.tryPlayNextEpisodeIfAutoplayFails}</p>
-                  </label>
-                  <p class="nextup-ext-opt-dialog-tooltip" title="${messages.tryPlayNextEpisodeIfAutoplayFails_Tooltip.replaceAll(
-                    regexForMultiineTooltips,
-                    ""
-                  )}" data-msg-id="tryPlayNextEpisodeIfAutoplayFails"></p>
               </div>
               
               <div class="nextup-ext-opt-dialog-item-container">
@@ -2276,19 +2199,6 @@ const createOptionDialog = async () => {
         case "show-nextup":
           await saveOptions({ showNextupOnOverlay: e.target.checked });
           break;
-        case "click-nextup-before-video-ends":
-          await saveOptions({ clickNextupBeforeVideoEnds: e.target.checked });
-          break;
-        case "advance-to-next-episode-before-video-ends":
-          await saveOptions({
-            advanceToNextEpisodeBeforeVideoEnds: e.target.checked,
-          });
-          break;
-        case "try-play-next-episode-if-autoplay-fails":
-          await saveOptions({
-            tryPlayNextEpisodeIfAutoplayFails: e.target.checked,
-          });
-          break;
         case "hide-reactions":
           await saveOptions({ hideReactions: e.target.checked });
           break;
@@ -2476,11 +2386,6 @@ const adjustOptionDialogByPlayerVariant = (playerVariant) => {
       }
     }
   } else if (playerVariant === "legacy") {
-    const clickNextupBeforeVideoEnds = getOptionDialogItemContainer(
-      "click-nextup-before-video-ends"
-    );
-    hideOptionDialogItem(clickNextupBeforeVideoEnds);
-
     const showReactionsOnOverlay_Tooltips = optDialog.querySelectorAll(
       "p[data-msg-id='showReactionsOnOverlay']"
     );
@@ -2513,36 +2418,18 @@ const adjustOptionDialogByCapabilities = (playerController) => {
   }
 
   setTimeout(() => {
-    // It seems that LegacyUi requires a wait of a few seconds for supportsShowNextupOnOverlay().
-    // To ensure consistency in the code, we've set it up here so that even Modern waits a few seconds.
-    if (isVariantModern) {
-      if (!playerController.supportsShowNextupOnOverlay()) {
-        const showNextup = getOptionDialogItemContainer("show-nextup");
-        hideOptionDialogItem(showNextup);
-      }
+    // It seems that LegacyUi requires a wait of a few seconds for hasClassicNextup().
+    if (!playerController.hasClassicNextup() || isVariantModernV2) {
+      const temporarilyDisableOverlay = getOptionDialogItemContainer(
+        "temporarily-disable-overlay"
+      );
+      hideOptionDialogItem(temporarilyDisableOverlay);
+    }
 
-      if (
-        !playerController.supportsTemporarilyDisableOverlay() ||
-        isVariantModernV2
-      ) {
-        const temporarilyDisableOverlay = getOptionDialogItemContainer(
-          "temporarily-disable-overlay"
-        );
-        hideOptionDialogItem(temporarilyDisableOverlay);
-      }
-
-      if (!playerController.supportsClickNextupBeforeVideoEnds()) {
-        const clickNextupBeforeVideoEnds = getOptionDialogItemContainer(
-          "click-nextup-before-video-ends"
-        );
-        hideOptionDialogItem(clickNextupBeforeVideoEnds);
-      }
-
-      if (playerController.hasClassicNextup()) {
-        showOptionDialogItem(showReactionsOnOverlay_Tooltips[0]);
-      } else {
-        showOptionDialogItem(showReactionsOnOverlay_Tooltips[1]);
-      }
+    if (playerController.hasClassicNextup()) {
+      showOptionDialogItem(showReactionsOnOverlay_Tooltips[0]);
+    } else {
+      showOptionDialogItem(showReactionsOnOverlay_Tooltips[1]);
     }
   }, 3000);
 };
@@ -5977,7 +5864,6 @@ class ElementController {
     this.centerOverlaysWrapperIsMarked = false;
     this.playerVariant = "unknown";
     this.pendingTasks = new Map();
-    this.canTryRestorePlayer = false;
   }
 
   hasResolvedVariant() {
@@ -6525,17 +6411,6 @@ class ElementController {
     );
   }
 
-  supportsShowNextupOnOverlay() {
-    return this.hasClassicNextup();
-  }
-
-  supportsTemporarilyDisableOverlay() {
-    return this.hasClassicNextup();
-  }
-  supportsClickNextupBeforeVideoEnds() {
-    return !this.hasClassicNextup();
-  }
-
   skipAds(options = getDefaultOptions()) {
     if (!options.skipAds) {
       return;
@@ -6779,7 +6654,6 @@ class ElementController {
       if (this.isVariantModern()) {
         this.setupModernV1NextupHandling(options);
       }
-      this.advanceToNextEpisodeBeforeVideoEnds(options);
     });
   }
 
@@ -6834,13 +6708,6 @@ class ElementController {
             const duration = video.duration;
             if (duration - currentTime >= 6) {
               const hidden = hide();
-              if (hidden) {
-                if (options.tryPlayNextEpisodeIfAutoplayFails) {
-                  this.canTryRestorePlayer = true;
-                }
-              } else {
-                this.canTryRestorePlayer = false;
-              }
             }
           } catch (e) {
             console.log(e);
@@ -6932,387 +6799,6 @@ class ElementController {
       control();
       unsubscribe();
     });
-  }
-
-  advanceToNextEpisodeBeforeVideoEnds(options = getDefaultOptions()) {
-    if (!options.advanceToNextEpisodeBeforeVideoEnds) {
-      return;
-    }
-
-    const startSession = () => {
-      const video = getVisibleVideo(this.player);
-      if (!video) {
-        return;
-      }
-
-      let videoSrc = video.src;
-
-      const dispatchKeyboardEvent = () => {
-        const event = new KeyboardEvent("keydown", { keyCode: 9 });
-        this.player.dispatchEvent(event);
-      };
-
-      let canDispatchKeyboardEvent = true;
-
-      let checkRemainingTime;
-      let playerStateObserver;
-      let videoSrcObserver;
-
-      const cleanupSession = () => {
-        playerStateObserver?.disconnect();
-        videoSrcObserver?.disconnect();
-        video.removeEventListener("timeupdate", checkRemainingTime);
-      };
-
-      checkRemainingTime = () => {
-        if (
-          video.paused ||
-          video.seeking ||
-          video.ended ||
-          !Number.isFinite(video.duration)
-        ) {
-          return;
-        }
-        try {
-          const remaining = Math.max(0, video.duration - video.currentTime);
-          if (remaining > 4) {
-            canDispatchKeyboardEvent = true;
-          }
-          if (remaining <= 3 && canDispatchKeyboardEvent) {
-            dispatchKeyboardEvent();
-            canDispatchKeyboardEvent = false;
-            temporarilyDisableOverlay(this.player, 2000);
-          }
-          if (remaining <= 1.5) {
-            const nextEpisodeButton = this.player.querySelector(
-              ".atvwebplayersdk-nexttitle-button, #atvwebplayersdk-next-episode-button"
-            );
-            const nextupButton = this.player.querySelector(
-              ".atvwebplayersdk-nextupcard-button, [data-nextup-ext-role='accept-nextup-button']"
-            );
-            if (nextEpisodeButton) {
-              nextEpisodeButton.click();
-              video.removeEventListener("timeupdate", checkRemainingTime);
-              console.log("nextEpisodeButton clicked");
-            } else if (nextupButton) {
-              // If autoplay is disabled
-              nextupButton.click();
-              video.removeEventListener("timeupdate", checkRemainingTime);
-              console.log("nextupButton clicked");
-            }
-          }
-        } catch (e) {
-          console.log(e);
-        }
-      };
-      video.addEventListener("timeupdate", checkRemainingTime);
-
-      playerStateObserver = new MutationObserver(() => {
-        const isOpen = this.player.classList.contains("dv-player-fullscreen");
-        if (isOpen) {
-          return;
-        }
-
-        console.log(
-          "advanceToNextEpisodeBeforeVideoEnds:",
-          "The video player has closed"
-        );
-
-        cleanupSession();
-        waitForPlayerOpen();
-      });
-
-      playerStateObserver.observe(this.player, {
-        attributes: true,
-        attributeFilter: ["class"],
-      });
-
-      videoSrcObserver = new MutationObserver(() => {
-        const newVideoSrc = video.src;
-
-        if (!videoSrc) {
-          videoSrc = newVideoSrc;
-          return;
-        }
-
-        if (!newVideoSrc || newVideoSrc === videoSrc) {
-          return;
-        }
-
-        console.log(
-          "advanceToNextEpisodeBeforeVideoEnds:",
-          "Video src changed",
-          videoSrc,
-          "->",
-          newVideoSrc
-        );
-
-        cleanupSession();
-        startSession();
-      });
-      videoSrcObserver.observe(video, {
-        attributes: true,
-        attributeFilter: ["src"],
-      });
-    };
-
-    const waitForPlayerOpen = () => {
-      if (this.player.classList.contains("dv-player-fullscreen")) {
-        startSession();
-        return;
-      }
-
-      const observer = new MutationObserver(() => {
-        if (!this.player.classList.contains("dv-player-fullscreen")) {
-          return;
-        }
-
-        observer.disconnect();
-        startSession();
-      });
-
-      observer.observe(this.player, {
-        attributes: true,
-        attributeFilter: ["class"],
-      });
-    };
-
-    startSession();
-  }
-
-  tryPlayNextEpisodeIfAutoplayFails(options = getDefaultOptions()) {
-    if (!options.hideNextup || !options.tryPlayNextEpisodeIfAutoplayFails) {
-      return;
-    }
-
-    const startSession = () => {
-      const video = getVisibleVideo(this.player);
-      if (!video) {
-        return;
-      }
-
-      let videoSrc = video.src;
-
-      let playerClosed = false;
-      let videoClosedByUser = false;
-      let escapePressed = false;
-      let finished = false;
-      let restoreTimeout = null;
-
-      const abortController = new AbortController();
-      const { signal } = abortController;
-
-      let closeButtonObserver;
-      let playerStateObserver;
-      let videoSrcObserver;
-
-      const cleanup = () => {
-        closeButtonObserver?.disconnect();
-        playerStateObserver?.disconnect();
-        videoSrcObserver?.disconnect();
-
-        abortController.abort();
-
-        if (restoreTimeout) {
-          clearTimeout(restoreTimeout);
-          restoreTimeout = null;
-        }
-      };
-
-      const finishSession = () => {
-        if (finished) {
-          return;
-        }
-
-        finished = true;
-        this.canTryRestorePlayer = false;
-        cleanup();
-      };
-
-      const restartSession = () => {
-        finishSession();
-        setTimeout(() => {
-          startSession();
-        }, 2000);
-      };
-
-      const restorePlayer = () => {
-        if (!this.canTryRestorePlayer) {
-          return;
-        }
-        if (!playerClosed) {
-          return;
-        }
-        if (videoClosedByUser || escapePressed) {
-          return;
-        }
-
-        console.log(
-          "tryPlayNextEpisodeIfAutoplayFails:",
-          "Trying to restore player"
-        );
-
-        finishSession();
-
-        this.player.classList.add("dv-player-fullscreen");
-
-        setTimeout(() => {
-          if (this.player.checkVisibility()) {
-            console.log(
-              "tryPlayNextEpisodeIfAutoplayFails:",
-              "Trying to start the video"
-            );
-            const playVideoInterval = setInterval(() => {
-              playVideo();
-            }, 500);
-
-            setTimeout(() => {
-              clearInterval(playVideoInterval);
-            }, 3000);
-          }
-        }, 1000);
-
-        // Start a monitoring session on a new episode
-        setTimeout(() => {
-          startSession();
-        }, 1000);
-      };
-
-      const closeButtonClicked = () => {
-        videoClosedByUser = true;
-        this.canTryRestorePlayer = false;
-      };
-
-      closeButtonObserver = new MutationObserver(() => {
-        const modernSelector =
-          PrimeVideoTextRepository.generateCloseButtonSelectors(this.player);
-        const legacySelector = ".atvwebplayersdk-playerclose-button";
-
-        const modernCloseButton = this.player.querySelector(modernSelector);
-        const legacyCloseButton = this.player.querySelector(legacySelector);
-
-        const closeButton = modernCloseButton ?? legacyCloseButton;
-        if (!closeButton) {
-          return;
-        }
-
-        closeButton.addEventListener("click", closeButtonClicked, {
-          signal,
-        });
-      });
-
-      closeButtonObserver.observe(this.player, {
-        ...OBSERVER_CONFIG,
-        attributes: true,
-      });
-
-      const escPressed = (e) => {
-        if (e.key !== "Escape") {
-          return;
-        }
-
-        escapePressed = true;
-
-        setTimeout(() => {
-          if (!this.player.classList.contains("dv-player-fullscreen")) {
-            videoClosedByUser = true;
-            this.canTryRestorePlayer = false;
-          } else {
-            escapePressed = false;
-          }
-        }, 500);
-      };
-
-      document.body.addEventListener("keydown", escPressed, { signal });
-
-      playerStateObserver = new MutationObserver(() => {
-        const isOpen = this.player.classList.contains("dv-player-fullscreen");
-        if (isOpen) {
-          return;
-        }
-
-        playerClosed = true;
-
-        restoreTimeout = setTimeout(() => {
-          let mes = "Timed out waiting for a new video src";
-          if (videoClosedByUser) {
-            mes = "The video player was closed by the user";
-          }
-          console.log("tryPlayNextEpisodeIfAutoplayFails:", mes);
-
-          finishSession();
-
-          // Wait for the user to open the video player.
-          waitForPlayerOpen();
-        }, 5000);
-      });
-
-      playerStateObserver.observe(this.player, {
-        attributes: true,
-        attributeFilter: ["class"],
-      });
-
-      videoSrcObserver = new MutationObserver(() => {
-        const newVideoSrc = video.src;
-
-        if (!videoSrc || videoSrc === "") {
-          // Account for the delay between the video player opening and the video.src being set.
-          videoSrc = newVideoSrc;
-          return;
-        }
-
-        if (!newVideoSrc || newVideoSrc === videoSrc) {
-          return;
-        }
-
-        console.log(
-          "tryPlayNextEpisodeIfAutoplayFails:",
-          "Video src changed",
-          videoSrc,
-          "->",
-          newVideoSrc
-        );
-
-        if (this.player.classList.contains("dv-player-fullscreen")) {
-          console.log(
-            "tryPlayNextEpisodeIfAutoplayFails:",
-            "Whether autoplay worked or the user manually skipped to the next episode"
-          );
-          restartSession();
-          return;
-        }
-
-        restorePlayer();
-      });
-
-      videoSrcObserver.observe(video, {
-        attributes: true,
-        attributeFilter: ["src"],
-      });
-    };
-
-    const waitForPlayerOpen = () => {
-      if (this.player.classList.contains("dv-player-fullscreen")) {
-        startSession();
-        return;
-      }
-
-      const observer = new MutationObserver(() => {
-        if (!this.player.classList.contains("dv-player-fullscreen")) {
-          return;
-        }
-
-        observer.disconnect();
-        startSession();
-      });
-
-      observer.observe(this.player, {
-        attributes: true,
-        attributeFilter: ["class"],
-      });
-    };
-
-    startSession();
   }
 
   hideReactions(options = getDefaultOptions()) {
@@ -9851,12 +9337,6 @@ const main = async () => {
 
         try {
           controller.tryPlayNextEpisode(options);
-        } catch (e) {
-          console.log(e);
-        }
-
-        try {
-          controller.tryPlayNextEpisodeIfAutoplayFails(options);
         } catch (e) {
           console.log(e);
         }
