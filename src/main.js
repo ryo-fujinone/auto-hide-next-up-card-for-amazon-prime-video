@@ -4990,6 +4990,14 @@ class PrimeVideoTextRepository {
     return `#${player.id}[data-nextup-ext-temp-show="true"] button[aria-label="${this.escapeCssAttrValue(label)}"] + .tooltip`;
   }
 
+  static generateSpeedControlButtonSelectors(player) {
+    return `#${player.id} #atvwebplayersdk-speed-control-button`;
+  }
+
+  static generateSpeedControlButtonTempShowSelectors(player) {
+    return `#${player.id}[data-nextup-ext-temp-show="true"] #atvwebplayersdk-speed-control-button`;
+  }
+
   static generateSettingsButtonSelectors(player) {
     return this.#snapshot.settingsAriaLabels
       .map((label) => {
@@ -7866,6 +7874,7 @@ class ElementController {
         ${PrimeVideoTextRepository.generateFullscreenToggleButtonTooltipSelectors(this.player)},
         ${PrimeVideoTextRepository.generateExtOptionButtonSelectors(this.player)},
         ${PrimeVideoTextRepository.generateExtOptionButtonTooltipSelectors(this.player)},
+        ${PrimeVideoTextRepository.generateSpeedControlButtonSelectors(this.player)},
         ${PrimeVideoTextRepository.generateSettingsButtonSelectors(this.player)},
         ${PrimeVideoTextRepository.generateSettingsButtonTooltipSelectors(this.player)} {
           opacity: 0 !important;
@@ -7880,6 +7889,7 @@ class ElementController {
         ${PrimeVideoTextRepository.generateFullscreenToggleButtonTooltipTempShowSelectors(this.player)},
         ${PrimeVideoTextRepository.generateExtOptionButtonTempShowSelectors(this.player)},
         ${PrimeVideoTextRepository.generateExtOptionButtonTooltipTempShowSelectors(this.player)},
+        ${PrimeVideoTextRepository.generateSpeedControlButtonTempShowSelectors(this.player)},
         ${PrimeVideoTextRepository.generateSettingsButtonTempShowSelectors(this.player)},
         ${PrimeVideoTextRepository.generateSettingsButtonTooltipTempShowSelectors(this.player)} {
           opacity: 1 !important;
