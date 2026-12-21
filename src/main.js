@@ -1157,15 +1157,6 @@ const createOptionMessages = () => {
     close: "閉じる",
     noticeTitle: "Auto hide next up card for Amazon Prime Video からのお知らせ",
     hideNoticeItem: "このお知らせを今後表示しない",
-    notice_autoplayBehaviorChange202609_Title:
-      "Prime Videoの自動再生について (2026/09/27)",
-    notice_autoplayBehaviorChange202609_body: `Prime Videoの仕様変更により、Next upを非表示にすると、動画終了後に次のエピソードへ自動的に移動しなくなる場合があります。
-      従来のように次のエピソードへ自動的に移動したい場合は、以下のいずれかの機能を利用できます。
-      - 「動画終了直前に次のエピソードボタンを自動クリックする」
-      - 「実験的: 自動再生が機能しなかった場合に次のエピソードの再生を試みる」
-      - 「実験的: 動画が自動的に閉じた場合に次のエピソードの再生を試みる」
-      ※これらの機能は併用せず、いずれか1つのみを有効にすることを推奨します。
-      ※各機能の詳細や注意点については、それぞれのツールチップをご確認ください。`,
     notice_playbackSpeedControls202611_Title:
       "Prime Videoの再生速度変更機能について (2026/11/18)",
     notice_playbackSpeedControls202611_body: `Prime Videoのプレイヤーに、再生速度を変更する機能が追加されました。アカウントによっては、再生速度メニューがまだ表示されない場合があります。\n
@@ -1288,15 +1279,6 @@ const createOptionMessages = () => {
     close: "Close",
     noticeTitle: "Notice from Auto hide next up card for Amazon Prime Video",
     hideNoticeItem: "Don't show this notice again",
-    notice_autoplayBehaviorChange202609_Title:
-      "About Prime Video Autoplay (2026/09/27)",
-    notice_autoplayBehaviorChange202609_body: `Due to changes to Prime Video, hiding Next up may prevent Prime Video from automatically moving to the next episode after the video ends.
-      If you would like to automatically move to the next episode as before, you can use one of the following features:
-      - ”Automatically click the Next Episode button just before the video ends”
-      - ”Experimental: Try to play the next episode if autoplay fails”
-      - ”Experimental: Try to play the next episode if the video player closes automatically”
-      Note: We recommend enabling only one of these features at a time.
-      Note: Please check the tooltip for each feature for more details and important notes.`,
     notice_playbackSpeedControls202611_Title:
       "Prime Video’s playback speed controls (2026/11/18)",
     notice_playbackSpeedControls202611_body: `Prime Video has added playback speed controls to its player. The playback speed menu may not appear yet for some accounts.\n
@@ -1329,13 +1311,6 @@ const createOptionDialog = async () => {
                 <p class="nextup-ext-opt-dialog-notice-title"><strong>
                   ${messages.noticeTitle}
                 </strong></p>
-                <div class="nextup-ext-opt-dialog-notice-item" data-notice-id="autoplay-behavior-change-202609">
-                  <p class="nextup-ext-opt-dialog-notice-item-title">${messages.notice_autoplayBehaviorChange202609_Title}</p>
-                  <p>${messages.notice_autoplayBehaviorChange202609_body.replaceAll(regexForMultiineTooltips, "")}</p>
-                  <button type="button" class="nextup-ext-opt-dialog-notice-item-hide-button">
-                    ${messages.hideNoticeItem}
-                  </button>
-                </div>
                 <div class="nextup-ext-opt-dialog-notice-item" data-notice-id="playback-speed-controls-202611">
                   <p class="nextup-ext-opt-dialog-notice-item-title">${messages.notice_playbackSpeedControls202611_Title}</p>
                   <p>${messages.notice_playbackSpeedControls202611_body.replaceAll(regexForMultiineTooltips, "")}</p>
