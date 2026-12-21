@@ -7038,10 +7038,12 @@ class ElementController {
   preventsModernDarkening(options = getDefaultOptions()) {
     if (!document.querySelector("#ext-preventsDarkening")) {
       // .feqqns3 - Darkening overlay for the top area
-      // .f10znfo1 - Darkening overlay for the bottom area
+      // .f1eptckz - Darkening overlay for the bottom area
+      // .f10znfo1 - Darkening overlay for the bottom area (Probably unused as of 2026/12 ?)
       // .fe9293t - Darkening overlay for the bottom area when the Recommendations carousel is expanded
       const css = `
         .atvwebplayersdk-player-container .feqqns3,
+        .atvwebplayersdk-player-container .f1eptckz,
         .atvwebplayersdk-player-container .f10znfo1,
         .atvwebplayersdk-player-container .fe9293t {
           display: none !important;
