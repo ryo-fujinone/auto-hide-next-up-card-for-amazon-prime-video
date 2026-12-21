@@ -6571,11 +6571,13 @@ class ElementController {
     if (!options.hideRecommendations) {
       return;
     }
-    if (this.isVariantLegacy()) {
-      this.hideLegacyRecommendations(options);
-    } else if (this.isVariantModern()) {
-      this.hideModernRecommendations(options);
-    }
+    this.runFeatureWhenVariantResolved("hideRecommendations", () => {
+      if (this.isVariantLegacy()) {
+        this.hideLegacyRecommendations(options);
+      } else if (this.isVariantModern()) {
+        this.hideModernRecommendations(options);
+      }
+    });
   }
 
   hideLegacyRecommendations(options = getDefaultOptions()) {
